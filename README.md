@@ -45,6 +45,9 @@ generate `macos` and `linux` wheels. They contain RocksDB, which
 cibuildwheel --output-dir wheelhouse --platform linux
 ```
 
+A tag of the version in `meson.build`, such as `v0.0.13`, uploads the wheels and
+the source distribution to PyPI.
+
 ## Usage examples
 
 The simplest usage is just:
