@@ -1,0 +1,71 @@
+Count potentials without linking them in a list. The extension module hides
+its symbols, so it has its own copy of the head of that list. The destructors
+run in the potential libraries, which use another copy, and creating a
+potential after one was destroyed wrote to freed memory. Fixed in the same way
+in rgpot 3.6.0.
+
+--- a/CppCore/rgpot/PotHelpers.hpp
++++ b/CppCore/rgpot/PotHelpers.hpp
+@@ -8,45 +8,19 @@
+ 
+ template <typename T> class registry {
+ public:
++  // Counters only. A list of instances cannot live here: a shared library
++  // with hidden symbols has its own copy of these statics, so the list seen by
++  // the constructor and the one seen by the destructor can differ, and the
++  // next instance is then linked to one that has been freed.
+   static size_t count;
+   static size_t forceCalls;
+-  static T *head;
+-  T *prev;
+-  T *next;
+ 
+ protected:
+-  registry() {
+-    ++count;
+-    prev = nullptr;
+-    next = head;
+-    head = static_cast<T *>(this);
+-    if (next) {
+-      next->prev = head;
+-    }
+-  }
+-
+-  registry(const registry &) {
+-    ++count;
+-    prev = nullptr;
+-    next = head;
+-    head = static_cast<T *>(this);
+-    if (next) {
+-      next->prev = head;
+-    }
+-  }
+-
+-  ~registry() {
+-    --count;
+-    if (prev) {
+-      prev->next = next;
+-    }
+-    if (next) {
+-      next->prev = prev;
+-    }
+-    if (head == this) {
+-      head = next;
+-    }
+-  }
++  registry() { ++count; }
++
++  registry(const registry &) { ++count; }
++
++  ~registry() { --count; }
+ 
+ public:
+   static void incrementForceCalls() { ++forceCalls; }
+@@ -54,7 +28,6 @@
+ 
+ template <typename T> size_t registry<T>::count = 0;
+ template <typename T> size_t registry<T>::forceCalls = 0;
+-template <typename T> T *registry<T>::head = nullptr;
+ 
+ void zeroForceOut(const size_t &nAtoms, ForceOut *efvd);
+ void checkParams(const ForceInput &params);

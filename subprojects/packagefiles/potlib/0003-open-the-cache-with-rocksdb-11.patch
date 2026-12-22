@@ -1,0 +1,31 @@
+Open the cache with RocksDB 11, which removed the raw-pointer overload of
+DB::Open. Fixed in the same way in rgpot 3.3.0.
+
+--- a/CppCore/rgpot/PotentialCache.cc
++++ b/CppCore/rgpot/PotentialCache.cc
+@@ -3,7 +3,9 @@
+ #include "rgpot/PotentialCache.hpp"
+ #include <cstring>
+ #include <iostream>
++#include <memory>
+ #include <rocksdb/options.h>
++#include <rocksdb/version.h>
+ #include <vector>
+ 
+ namespace rgpot::cache {
+@@ -12,7 +14,15 @@
+                                bool create_if_missing) {
+   rocksdb::Options options;
+   options.create_if_missing = create_if_missing;
++  // RocksDB 10.4 added the std::unique_ptr<DB> overload and 11.0 removed the
++  // raw-pointer one.
++#if ROCKSDB_MAJOR > 10 || (ROCKSDB_MAJOR == 10 && ROCKSDB_MINOR >= 4)
++  std::unique_ptr<rocksdb::DB> db;
++  rocksdb::Status status = rocksdb::DB::Open(options, db_path, &db);
++  db_ = db.release();
++#else
+   rocksdb::Status status = rocksdb::DB::Open(options, db_path, &db_);
++#endif
+   if (!status.ok()) {
+     std::cerr << "Unable to open RocksDB at " << db_path << ": "
+               << status.ToString() << std::endl;
