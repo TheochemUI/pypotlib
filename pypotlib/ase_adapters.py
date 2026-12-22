@@ -36,7 +36,9 @@ class PyPotLibCalc(Calculator):
         super().__init__(**kwargs)
         self.cpot = cpot_instance
 
-    def calculate(self, atoms=None, properties=["energy"], system_changes=all_changes):
+    def calculate(
+        self, atoms=None, properties=["energy"], system_changes=all_changes
+    ):
         # Standard ASE housekeeping (sets self.atoms, handles system_changes)
         super().calculate(atoms, properties, system_changes)
 

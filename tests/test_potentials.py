@@ -41,7 +41,9 @@ def test_a_new_potential_leaves_freed_memory_alone(potential):
 
 @pytest.mark.parametrize("potential", POTENTIALS)
 @pytest.mark.parametrize("duplicate", [lambda p: p, copy.copy, copy.deepcopy])
-def test_the_cache_lives_as_long_as_the_potential(tmp_path, potential, duplicate):
+def test_the_cache_lives_as_long_as_the_potential(
+    tmp_path, potential, duplicate
+):
     cache = cpot.PotentialCache(str(tmp_path / "cache"), True)
     alive = weakref.ref(cache)
     original = potential()

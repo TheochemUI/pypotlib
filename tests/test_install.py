@@ -65,7 +65,9 @@ def test_every_public_name_exists(source):
 def test_the_dependencies_are_the_imported_packages():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     declared = {re.match(r"[\w.-]+", d)[0] for d in project["dependencies"]}
-    imported = {name for source in SOURCES for name in imported_packages(source)}
+    imported = {
+        name for source in SOURCES for name in imported_packages(source)
+    }
     imported.remove("pypotlib")
     assert declared == {n for n in imported if not in_standard_library(n)}
 
