@@ -3,6 +3,7 @@
 import ast
 import importlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,8 +24,14 @@ INSTALLED = Path(pypotlib.__file__).parent
 SOURCES = sorted(p.relative_to(ROOT) for p in (ROOT / "pypotlib").rglob("*.py"))
 
 
+def in_standard_library(name):
+    """Without the site packages, only the standard library can be imported."""
+    command = [sys.executable, "-I", "-S", "-c", f"import {name}"]
+    return subprocess.run(command, stderr=subprocess.DEVNULL).returncode == 0
+
+
 def imported_packages(source):
-    """Top-level packages imported by a module, without the standard library."""
+    """Top-level packages imported by a module."""
     for node in ast.walk(ast.parse((ROOT / source).read_text())):
         if isinstance(node, ast.Import):
             names = [alias.name for alias in node.names]
@@ -32,7 +39,7 @@ def imported_packages(source):
             names = [node.module]
         else:
             continue
-        yield from {n.split(".")[0] for n in names} - sys.stdlib_module_names
+        yield from {n.split(".")[0] for n in names}
 
 
 def test_the_tests_use_the_installed_package():
@@ -59,7 +66,8 @@ def test_the_dependencies_are_the_imported_packages():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     declared = {re.match(r"[\w.-]+", d)[0] for d in project["dependencies"]}
     imported = {name for source in SOURCES for name in imported_packages(source)}
-    assert declared == imported - {"pypotlib"}
+    imported.remove("pypotlib")
+    assert declared == {n for n in imported if not in_standard_library(n)}
 
 
 def test_slab_calculator_subtracts_the_zero_of_energy():
