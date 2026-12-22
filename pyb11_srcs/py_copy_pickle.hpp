@@ -8,20 +8,19 @@ namespace py = pybind11;
 
 /**
  * Helper to enable copy, deepcopy, and basic pickling for Potentials.
- * NOTE(rg): We return `new T(self)` (raw pointer) instead of `T(self)` (value).
- * Returning by value creates a temporary stack object which registers itself
- * in the PotHelpers registry. When that temporary dies (after being moved to Python),
- * the registry holds a dangling pointer.
- * By returning a pointer allocated with `new`, pybind11 takes ownership,
- * the object stays at that memory address, and the registry remains valid.
+ * A copy uses the cache of the original through a plain pointer. It keeps the
+ * original alive, and with it the cache.
  */
 template <typename T, typename PyClass>
 void enable_copy_pickle(PyClass &cls) {
     // Copy Support
-    cls.def("__copy__", [](const T &self) { return new T(self); });
+    cls.def("__copy__", [](const T &self) { return new T(self); }, py::keep_alive<0, 1>());
 
     // Deepcopy Support (Same as copy for these potentials)
-    cls.def("__deepcopy__", [](const T &self, py::dict /* memo */) { return new T(self); });
+    cls.def(
+        "__deepcopy__",
+        [](const T &self, py::dict /* memo */) { return new T(self); },
+        py::keep_alive<0, 1>());
 
     // Pickle Support
     // Assumes the potential can be reconstructed from default constructor.

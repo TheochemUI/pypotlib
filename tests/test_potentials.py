@@ -1,5 +1,9 @@
 """Values and lifetimes of the wrapped potentials."""
 
+import copy
+import gc
+import weakref
+
 import numpy as np
 import pytest
 
@@ -33,3 +37,27 @@ def test_a_new_potential_leaves_freed_memory_alone(potential):
     kept = potential()
     assert all((block == 1.0).all() for block in blocks)
     del kept
+
+
+@pytest.mark.parametrize("potential", POTENTIALS)
+@pytest.mark.parametrize("duplicate", [lambda p: p, copy.copy, copy.deepcopy])
+def test_the_cache_lives_as_long_as_the_potential(tmp_path, potential, duplicate):
+    cache = cpot.PotentialCache(str(tmp_path / "cache"), True)
+    alive = weakref.ref(cache)
+    original = potential()
+    original.set_cache(cache)
+    pot = duplicate(original)
+    del cache, original
+    gc.collect()
+    assert alive() is not None
+
+    system = np.array([[1.0, 2.0, 3.0], [1.0, 2.0, 4.6]]), [29, 1], BOX
+    energy, forces = potential()(*system)
+    for _ in range(2):  # computed, then read from the cache
+        cached = pot(*system)
+        assert cached[0] == energy
+        np.testing.assert_array_equal(cached[1], forces)
+
+    del pot
+    gc.collect()
+    assert alive() is None
