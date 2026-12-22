@@ -78,6 +78,7 @@ py.install_sources(
 # Systems
 py.install_sources(
     [
+        'pypotlib/systems/__init__.py',
         'pypotlib/systems/cu_slab_h2.py',
     ],
     pure: false,
