@@ -19,7 +19,13 @@ jobs:
         uses: prefix-dev/setup-pixi@v0.8.1
         with:
           pixi-version: latest
+          environments: with-ase
       - name: Build
         shell: bash -l {0}
         run: |
-          pixi run pdm build
+          pixi run -e with-ase pdm build
+      - name: Install the wheel and test it
+        shell: bash -l {0}
+        run: |
+          pixi run -e with-ase python -m installer dist/*.whl
+          pixi run -e with-ase pytest tests
