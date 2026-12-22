@@ -9,7 +9,9 @@ authors = [
 ]
 requires-python = ">=3.9"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+# The wheels also contain the libraries that the other licences belong to.
+license-files = ["LICENSE", "wheel_tools/licenses/*.txt"]
 dependencies = ["ase", "cmcrameri", "matplotlib", "numpy"]
 
 [project.urls]
@@ -17,21 +19,27 @@ dependencies = ["ase", "cmcrameri", "matplotlib", "numpy"]
 "Bug Tracker" = "https://github.com/TheochemUI/pypotlib/issues"
 
 [build-system]
-requires = ["pybind11", "meson-python"]
+requires = ["pybind11", "meson-python>=0.18"]
 build-backend = "mesonpy"
 
-[tool.cibuildwheel.linux]
-manylinux-x86_64-image = "manylinux2014"
-manylinux-i686-image = "manylinux2014"
-environment = { RUNNER_OS="Linux" }
-test-command = "echo 'installed'"
-repair-wheel-command = "auditwheel repair -w {dest_dir} {wheel}"
-# Openblas for musllinux is painful, so don't install / test
-test-skip = "*-musllinux*"
+[tool.cibuildwheel]
+# The extension module does not declare that it is safe without the GIL.
+skip = "cp3??t-*"
+before-all = "bash {package}/wheel_tools/build_rocksdb.sh /usr/local"
+test-requires = "pytest"
+test-command = "pytest {package}/tests"
 
 [tool.cibuildwheel.macos]
-environment = { RUNNER_OS="macOS" }
-before-all = "brew install gfortran && brew unlink gfortran && brew link gfortran"
+before-all = [
+    "brew list gcc >/dev/null 2>&1 || brew install gcc",
+    "bash {package}/wheel_tools/build_rocksdb.sh /tmp/rocksdb",
+]
+
+[tool.cibuildwheel.macos.environment]
+PKG_CONFIG_PATH = "/tmp/rocksdb/lib/pkgconfig"
+# The wheels contain the libgfortran of Homebrew, which is built for the version
+# of macOS that runs the build.
+MACOSX_DEPLOYMENT_TARGET = "15.0"
 
 [tool.pdm.dev-dependencies]
 lint = [
@@ -48,3 +56,5 @@ target-version = ['py310']
 
 [tool.meson-python.args]
 setup = ['-Dxxhash:cli=false']
+# Its headers are only used to build the extension module.
+install = ['--skip-subprojects=eigen']

@@ -37,8 +37,9 @@ pytest tests
 ### Production
 
 As such, due to the compiled extensions and what not, `cibuildwheel` is used to
-generate `macos` and `linux` wheels. Locally this may be emulated (on `linux`)
-by:
+generate `macos` and `linux` wheels. They contain RocksDB, which
+`wheel_tools/build_rocksdb.sh` builds first. Locally this may be emulated (on
+`linux`) by:
 
 ```bash
 cibuildwheel --output-dir wheelhouse --platform linux
