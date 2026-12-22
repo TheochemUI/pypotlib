@@ -1,4 +1,5 @@
 #include "py_potential.hpp"
+
 #include "../subprojects/potlib/CppCore/rgpot/PotentialCache.hpp"
 
 using namespace rgpot;

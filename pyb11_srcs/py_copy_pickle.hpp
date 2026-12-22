@@ -14,7 +14,8 @@ namespace py = pybind11;
 template <typename T, typename PyClass>
 void enable_copy_pickle(PyClass &cls) {
     // Copy Support
-    cls.def("__copy__", [](const T &self) { return new T(self); }, py::keep_alive<0, 1>());
+    cls.def(
+        "__copy__", [](const T &self) { return new T(self); }, py::keep_alive<0, 1>());
 
     // Deepcopy Support (Same as copy for these potentials)
     cls.def(

@@ -9,8 +9,8 @@
 // Basics
 #include "../subprojects/potlib/CppCore/rgpot/pot_types.hpp"
 // Bindings
-#include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
 // Include the custom AtomMatrix caster
 #include "py_atom_matrix.hpp"
 // Additional
