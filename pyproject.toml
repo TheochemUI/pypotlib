@@ -23,8 +23,9 @@ requires = ["pybind11", "meson-python>=0.18"]
 build-backend = "mesonpy"
 
 [tool.cibuildwheel]
-# The extension module does not declare that it is safe without the GIL.
-skip = "cp3??t-*"
+# The extension module does not declare that it is safe without the GIL, and
+# matplotlib has no wheels for musl on aarch64.
+skip = ["cp3??t-*", "*-musllinux_aarch64"]
 before-all = "bash {package}/wheel_tools/build_rocksdb.sh /usr/local"
 test-requires = "pytest"
 test-command = "pytest {package}/tests"
