@@ -1,7 +1,7 @@
 project(
     'pypotlib',
     'cpp',
-    version: '0.0.14',
+    version: '0.1.0',
     default_options: ['warning_level=2', 'cpp_std=c++20'],
 )
 
