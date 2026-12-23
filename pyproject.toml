@@ -10,7 +10,7 @@ authors = [
 requires-python = ">=3.9"
 readme = "README.md"
 license = "MIT"
-# The wheels also contain the libraries that the other licences belong to.
+# The wheels also contain the code that the other licences belong to.
 license-files = ["LICENSE", "wheel_tools/licenses/*.txt"]
 dependencies = ["ase", "cmcrameri", "matplotlib", "numpy"]
 
