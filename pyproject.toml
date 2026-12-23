@@ -31,12 +31,12 @@ test-requires = "pytest"
 test-command = "pytest {package}/tests"
 
 [tool.cibuildwheel.macos]
-before-all = [
-    "brew list gcc >/dev/null 2>&1 || brew install gcc",
-    "bash {package}/wheel_tools/build_rocksdb.sh /tmp/rocksdb",
-]
+before-all = "bash {package}/wheel_tools/build_rocksdb.sh /tmp/rocksdb"
 
 [tool.cibuildwheel.macos.environment]
+# The runners of GitHub have this compiler; elsewhere it is "brew install gcc@15".
+# Homebrew has no binaries of its newest GCC for Intel.
+FC = "gfortran-15"
 PKG_CONFIG_PATH = "/tmp/rocksdb/lib/pkgconfig"
 # The wheels contain the libgfortran of Homebrew, which is built for the version
 # of macOS that runs the build.
