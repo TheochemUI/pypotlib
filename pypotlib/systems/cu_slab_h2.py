@@ -48,11 +48,9 @@ class CuH2PotSlab(Calculator):
 
 
 def set_slab_dist(atoms, dist):
-    h_ind = np.where(np.asarray(atoms.get_chemical_symbols()) == "H")[0]
-    n_hatoms = len(h_ind)
-    max_slab_z = max(atoms.positions[:-n_hatoms, 2])
+    hydrogen = atoms.numbers == 1
     cpos = atoms.positions.copy()
-    cpos[-n_hatoms:, 2] = np.repeat(max_slab_z + dist, n_hatoms)
+    cpos[hydrogen, 2] = max(cpos[~hydrogen, 2]) + dist
     atoms.set_positions(cpos)
 
 
@@ -99,14 +97,14 @@ def plt_data(
     )
     _atms = atms.copy()
     _atms.calc = atms.calc
-    h_ind = np.where(np.asarray(_atms.get_chemical_symbols()) == "H")[0]
+    h1, h2 = np.flatnonzero(_atms.numbers == 1)
     plt_data = []  # x, y, energy
     plt_h2pos = []  # h2 positions
     for slab_dist in slab_dists:
         set_slab_dist(_atms, slab_dist)
         for h_dist in h_dists:
-            _atms.set_distance(*h_ind, h_dist)
-            plt_h2pos.append(_atms.positions[h_ind])
+            _atms.set_distance(h1, h2, h_dist)
+            plt_h2pos.append(_atms.positions[[h1, h2]])
             plt_data.append(
                 FuncVal(
                     x=h_dist,
