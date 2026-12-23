@@ -53,7 +53,7 @@ periodic images, as it already was for CuH2.
 +  for (size_t i = 0; i < 3 * N; i += 3) {
 +    for (size_t j = 0; j < i; j += 3) {
 +      double dist2{0};
-+      for (size_t k = 0; k < 3; ++k) {
++      for (size_t k = 0; k < 3 && !(dist2 > 0); ++k) {
 +        double del{pos[i + k] - pos[j + k]};
 +        if (std::abs(del) > 0.5 * box_eam[k]) {
 +          del *= 1.0 - box_eam[k] / std::abs(del);
