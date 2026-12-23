@@ -1,6 +1,5 @@
 __all__ = ["PyPotLibCalc"]
 
-import warnings
 import numpy as np
 from ase.calculators.calculator import Calculator, all_changes
 
@@ -46,18 +45,6 @@ class PyPotLibCalc(Calculator):
         positions = self.atoms.get_positions()
         atmtypes = self.atoms.get_atomic_numbers().astype(np.int32)
         box = self.atoms.get_cell()
-
-        # Sanity check for box (potlib requires a valid box)
-        # NOTE(rg): Some potentials like LJ might work without a box if PBC is off,
-        # but potlib assumes a box exists for historical eOn reasons.
-        if np.all(np.abs(box) < 1e-6):
-            # Warn once if the box is effectively zero
-            warnings.warn(
-                "Unit cell is empty or zero-volume. pypotlib potentials typically "
-                "require a defined cell. Setting to default 100.0 * identity.",
-                UserWarning,
-            )
-            box = np.eye(3) * 100.0
 
         # Call the C++ potential
         # This call handles the RocksDB caching internally if configured.
