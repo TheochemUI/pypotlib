@@ -1,4 +1,4 @@
-# `pypotlib` [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](https://github.com/TheochemUI/pypotlib/blob/main/code_of_conduct.md) ![Builds](https://github.com/TheochemUI/pypotlib/actions/workflows/build_test.yml/badge.svg) ![Wheels](https://github.com/TheochemUI/pypotlib/actions/workflows/build_wheels.yml/badge.svg)
+# `pypotlib` [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](https://github.com/TheochemUI/pypotlib/blob/main/CODE_OF_CONDUCT.md) ![Builds](https://github.com/TheochemUI/pypotlib/actions/workflows/build_test.yml/badge.svg) ![Wheels](https://github.com/TheochemUI/pypotlib/actions/workflows/build_wheels.yml/badge.svg)
 
 Python bindings and ASE adapters for `potlib`.
 
@@ -18,19 +18,22 @@ This is [on PyPI](https://pypi.org/project/pypotlib), with wheels, so usage is s
 pip install pypotlib
 ```
 
+There are wheels for Linux (x86_64 and aarch64) and for macOS 15 or later.
 Users are advised to not try to build from source, since the underlying `potlib`
 code includes `fortran` and `cpp` dependencies which can be slightly tricky to
 work with.
 
 ### Local Development
 
-The easiest way is to use the `pixi` environment.
+The easiest way is to use the `pixi` environment. The tests use the installed
+package, so build a wheel and install it first:
 
 ```bash
-pixi s
-pdm install
-# For tests, which use the installed package
 pixi s -e with-ase
+pdm build
+# The installer does not replace a build that is already installed
+rm -rf "$CONDA_PREFIX"/lib/python3*/site-packages/pypotlib*
+python -m installer dist/*.whl
 pytest tests
 ```
 
@@ -61,6 +64,11 @@ atm_types = [0, 0]
 cell_dim = np.eye(3)*50
 print(ljpot(pos, atm_types, cell_dim))
 ```
+
+The arguments are the positions with one row per atom, the atomic numbers, and
+the [box](#boxes-and-periodic-images). The result is the energy and the forces.
+`LJPot` is the 12-6 potential with a well depth and a diameter of 1 for every
+element. `CuH2Pot` takes up to 500 atoms of copper and hydrogen, in Å and eV.
 
 For using the ASE calculator we need an instantiated class.
 
@@ -101,17 +109,29 @@ optimizer = BFGS(neb)
 optimizer.run(fmax=0.04)
 ```
 
+### Boxes and periodic images
+
+A box has right angles, with its three lengths on the diagonal. Every direction
+is periodic, except for one with a length of zero. The calculators for ASE pass
+on the cell of the atoms and do not read `pbc`, so atoms without a cell have no
+periodic images.
+
+Two atoms only interact through their nearest images. The energy is therefore
+right when each length is at least twice the cutoff, which is 15 for `LJPot` and
+6.1 Å for `CuH2Pot`. A shorter length gives no error.
+
 ### Hydrogen on a copper slab
 
-`CuH2PotSlab` is the CuH2 potential with energies measured from a chosen zero,
-by default that of the molecule 5 Å above the surface. The hydrogen atoms come
-last in the structure.
+`CuH2PotSlab` is the CuH2 potential with energies measured from a chosen zero.
+The default is the zero for the slab of this example, with the molecule 5 Å
+above it. Another slab needs its own, as `e_zero`. Run the example in the
+directory `.nb` of this repository, which has the structure:
 
 ```python
 from ase.io import read
 from pypotlib.systems import cu_slab_h2 as cuh2slab
 
-atoms = read(".nb/data/cuh2/min1_0Cu.con")
+atoms = read("data/cuh2/min1_0Cu.con")
 atoms.calc = cuh2slab.CuH2PotSlab()
 print(atoms.get_potential_energy())
 ```
@@ -129,7 +149,8 @@ plt.savefig("cuh2.png")
 
 `pypotlib` supports persistent caching via RocksDB. This allows energy and force
 evaluations to be stored and retrieved, significantly speeding up repeated
-calculations on identical configurations.
+calculations on identical configurations. One process at a time can open a
+cache. A second one prints a message and computes everything itself.
 
 ```python
 import pypotlib.cpot as cpot
@@ -146,7 +167,7 @@ lj.set_cache(cache)
 # 3. Use as normal
 pos = np.array([[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]])
 types = [1, 1]
-box = np.eye(3) * 10.0
+box = np.eye(3) * 40.0
 
 # First call: Computes and stores result in DB
 e1, f1 = lj(pos, types, box)
@@ -182,10 +203,11 @@ print(atoms.get_forces())
 
 ### NEB Example with Benchmarking
 
-To really see the power of the cache, we can run an NEB optimization twice. The
-first run performs the calculations and populates the RocksDB database. The
-second run, performing the exact same optimization, hits the cache for every
-step, reducing the computational cost to near zero.
+Here an NEB optimization runs twice. The first run performs the calculations and
+populates the RocksDB database. The second run, performing the exact same
+optimization, hits the cache for every step. The gain depends on the cost of the
+potential. It is small for the two atoms here, while a call for the 218 atoms of
+the copper slab above takes 1.2 ms, and reading its result 0.02 ms.
 
 ```python
 import time

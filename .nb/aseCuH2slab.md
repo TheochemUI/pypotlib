@@ -23,7 +23,7 @@ import ase.io
 
 ```{code-cell} ipython3
 cuh2init = ase.io.read("data/cuh2/init_shift.con")
-cuh2init.set_calculator(cuh2slab.CuH2PotSlab())
+cuh2init.calc = cuh2slab.CuH2PotSlab()
 cuh2init.get_potential_energy()
 ```
 
