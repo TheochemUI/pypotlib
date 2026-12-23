@@ -58,7 +58,9 @@ def test_cache_persistence(clean_cache_path):
 
     # Phase 2: Read from cache (New instances)
     def phase_two():
-        cache_new = cpot.PotentialCache(clean_cache_path, False)  # Open existing
+        cache_new = cpot.PotentialCache(
+            clean_cache_path, False
+        )  # Open existing
         pot_new = cpot.LJPot()
         pot_new.set_cache(cache_new)
 
@@ -112,7 +114,9 @@ def test_cache_sharing_between_calculators(clean_cache_path):
     pot2.set_cache(cache)
 
     atoms1 = Atoms("Ar", positions=[[0, 0, 0]], cell=[10, 10, 10])
-    atoms2 = Atoms("Ar", positions=[[0, 0, 0]], cell=[10, 10, 10])  # Identical state
+    atoms2 = Atoms(
+        "Ar", positions=[[0, 0, 0]], cell=[10, 10, 10]
+    )  # Identical state
 
     atoms1.calc = PyPotLibCalc(pot1)
     atoms2.calc = PyPotLibCalc(pot2)

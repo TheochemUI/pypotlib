@@ -1,0 +1,26 @@
+Set the energy at the cutoff, which was subtracted from every pair but never
+initialised. Fixed in the same way in rgpot 2.5.0.
+
+--- a/CppCore/rgpot/LennardJones/LJPot.hpp
++++ b/CppCore/rgpot/LennardJones/LJPot.hpp
+@@ -2,6 +2,7 @@
+ // MIT License
+ // Copyright 2023--present Rohit Goswami <HaoZeke>
+ // clang-format off
++#include <cmath>
+ #include <utility>
+ #include <vector>
+ // clang-format on
+@@ -13,7 +14,11 @@
+ class LJPot : public Potential<LJPot> {
+ public:
+   // Constructor initializes potential type and atom properties
+-  LJPot() : Potential(PotType::LJ), u0{1.0}, cuttOffR{15.0}, psi{1.0} {}
++  LJPot() : Potential(PotType::LJ), u0{1.0}, cuttOffR{15.0}, psi{1.0} {
++    // Shift so U(cuttOffR) = 0 (standard shifted 12-6 LJ).
++    const double a = std::pow(psi / cuttOffR, 6.0);
++    cuttOffU = 4.0 * u0 * a * (a - 1.0);
++  }
+ 
+   void forceImpl(const ForceInput &in, ForceOut *out) const override;
+ 

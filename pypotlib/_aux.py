@@ -2,6 +2,7 @@ __all__ = ["reshape_data"]
 
 import numpy as np
 
+
 def reshape_data(data):
     x = [d.x for d in data]
     y = [d.y for d in data]

@@ -6,6 +6,9 @@ Python bindings and ASE adapters for `potlib`.
 
 The library consists of thin wrappers to `potlib` under `cpot` and a
 `PyPotLibCalc` class which is an `ase` calculator under `ase_adapters`.
+`systems` holds calculators for particular systems: `systems.cu_slab_h2` has
+`CuH2PotSlab` for hydrogen on a copper slab, with functions that scan and plot
+its energy.
 
 ## Installation
 
@@ -26,20 +29,24 @@ The easiest way is to use the `pixi` environment.
 ```bash
 pixi s
 pdm install
-# For tests
+# For tests, which use the installed package
 pixi s -e with-ase
-pytest tests/test_cache.py
+pytest tests
 ```
 
 ### Production
 
 As such, due to the compiled extensions and what not, `cibuildwheel` is used to
-generate `macos` and `linux` wheels. Locally this may be emulated (on `linux`)
-by:
+generate `macos` and `linux` wheels. They contain RocksDB, which
+`wheel_tools/build_rocksdb.sh` builds first. Locally this may be emulated (on
+`linux`) by:
 
 ```bash
 cibuildwheel --output-dir wheelhouse --platform linux
 ```
+
+A tag of the version in `meson.build`, such as `v0.0.13`, uploads the wheels and
+the source distribution to PyPI.
 
 ## Usage examples
 
@@ -63,7 +70,7 @@ from pypotlib import cpot
 from pypotlib.ase_adapters import PyPotLibCalc
 atoms = Atoms(symbols=['Cu', 'H'], positions=[[0, 0, 0], [0.5, 0.5, 0.5]])
 calc = PyPotLibCalc(cpot.CuH2Pot())
-atoms.set_calculator(calc)
+atoms.calc = calc
 print(atoms.get_potential_energy())
 print(atoms.get_forces())
 ```
@@ -72,7 +79,7 @@ To run an NEB with this, consider the following toy example:
 
 ```python
 from ase import Atoms
-from ase.neb import NEB
+from ase.mep import NEB
 from ase.optimize import BFGS
 
 from pypotlib import cpot
@@ -92,6 +99,30 @@ neb = NEB(images)
 neb.interpolate(method = 'idpp')
 optimizer = BFGS(neb)
 optimizer.run(fmax=0.04)
+```
+
+### Hydrogen on a copper slab
+
+`CuH2PotSlab` is the CuH2 potential with energies measured from a chosen zero,
+by default that of the molecule 5 Å above the surface. The hydrogen atoms come
+last in the structure.
+
+```python
+from ase.io import read
+from pypotlib.systems import cu_slab_h2 as cuh2slab
+
+atoms = read(".nb/data/cuh2/min1_0Cu.con")
+atoms.calc = cuh2slab.CuH2PotSlab()
+print(atoms.get_potential_energy())
+```
+
+`plt_data` moves the molecule over a grid of H-H and slab distances, and
+`contour_plot` draws the energies:
+
+```python
+scan = cuh2slab.plt_data(atoms, n_points=cuh2slab.PlotPoints(x_npt=20, y_npt=20))
+plt = cuh2slab.contour_plot(scan.pltpts)
+plt.savefig("cuh2.png")
 ```
 
 ## Caching runs
@@ -143,7 +174,7 @@ pot.set_cache(cache)
 # Create Calculator
 atoms = Atoms(symbols=["Cu", "H"], positions=[[0, 0, 0], [0.5, 0.5, 0.5]])
 calc = PyPotLibCalc(pot)
-atoms.set_calculator(calc)
+atoms.calc = calc
 
 print(atoms.get_potential_energy())
 print(atoms.get_forces())

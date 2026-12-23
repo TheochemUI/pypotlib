@@ -19,6 +19,7 @@ dependencies:
   # Libraries
   - spdlog
   - pybind11
+  - rocksdb
   # Testing
   - gtest
   # Python
