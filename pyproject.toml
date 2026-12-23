@@ -55,6 +55,8 @@ line-length = 80
 target-version = ['py310']
 
 [tool.meson-python.args]
-setup = ['-Dxxhash:cli=false']
-# Its headers are only used to build the extension module.
-install = ['--skip-subprojects=eigen']
+# The subprojects are linked into the extension module, so nothing of them is
+# installed. As shared libraries they would give the module the same RPATH more
+# than once, and macOS does not load such a module.
+setup = ['--default-library=static', '-Dxxhash:cli=false']
+install = ['--skip-subprojects']
