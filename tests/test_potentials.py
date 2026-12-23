@@ -2,6 +2,7 @@
 
 import copy
 import gc
+import pickle
 import subprocess
 import sys
 import weakref
@@ -118,10 +119,11 @@ def error_of_copper_and_hydrogen(tmp_path, *system):
     return process.stderr.splitlines()[-1:]
 
 
-@pytest.mark.parametrize("cells", [[0, 0, 0], [1, 0, -2]])
-def test_two_atoms_cannot_be_at_the_same_place(tmp_path, cells):
+# The last one puts the atoms on opposite sides of the box.
+@pytest.mark.parametrize("shift", [[0, 0, 0], [40, 0, -80], [-1e-17, 0, 0]])
+def test_two_atoms_cannot_be_at_the_same_place(tmp_path, shift):
     positions = np.array([[0.0, 2.0, 3.0], [0.0, 2.0, 3.0], [5.0, 5.0, 5.0]])
-    positions[1] += cells @ BOX
+    positions[1] += shift
     error = error_of_copper_and_hydrogen(tmp_path, positions, [1, 29, 1], BOX)
     assert error == ["ValueError: Two atoms are at the same place"]
 
@@ -177,3 +179,16 @@ def test_the_cache_lives_as_long_as_the_potential(
     del pot
     gc.collect()
     assert alive() is None
+
+
+@pytest.mark.parametrize("potential", POTENTIALS)
+def test_a_pickled_potential_has_no_cache(tmp_path, potential):
+    cache = cpot.PotentialCache(str(tmp_path / "cache"), True)
+    alive = weakref.ref(cache)
+    original = potential()
+    original.set_cache(cache)
+    pot = pickle.loads(pickle.dumps(original))
+    del cache, original
+    gc.collect()
+    assert alive() is None
+    assert_same(pot(*mixed_atoms()), potential()(*mixed_atoms()))
