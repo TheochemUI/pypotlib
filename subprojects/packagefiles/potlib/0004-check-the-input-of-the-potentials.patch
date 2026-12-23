@@ -1,0 +1,131 @@
+Check the input before the potentials use it. The Fortran code of CuH2 writes
+past its arrays above 500 atoms, ends the program when two atoms are at the same
+place, takes the copper atoms first, and finds the nearest image only inside of
+the box. No potential reads the tilt of the box, an atom at a position that is
+not a number was left out of the energy, and too few atomic numbers were read
+from the memory behind them. A box length of zero is a direction without
+periodic images, as it already was for CuH2.
+
+--- a/CppCore/rgpot/CuH2/CuH2Pot.cc
++++ b/CppCore/rgpot/CuH2/CuH2Pot.cc
+@@ -1,8 +1,11 @@
+ // MIT License
+ // Copyright 2023--present Rohit Goswami <HaoZeke>
+ // clang-format off
++#include <cmath>
+ #include <limits>
+ #include <set>
++#include <stdexcept>
++#include <vector>
+ // clang-format on
+ #include "rgpot/CuH2/CuH2Pot.hpp"
+ #include "rgpot/types/AtomMatrix.hpp"
+@@ -30,7 +33,51 @@
+ 
+   // The box only takes the diagonal (assumes cubic)
+   double box_eam[]{in.box[0], in.box[4], in.box[8]};
+-  c_force_eam(natms, ndim, box_eam, const_cast<double *>(in.pos), out->F,
+-              &out->energy);
++
++  // The Fortran code has arrays for this many atoms, and does not check it.
++  constexpr size_t max_atoms{500}; // maxatoms in eam_dat.f90
++  if (N > max_atoms) {
++    throw std::invalid_argument("The CuH2 potential takes at most 500 atoms");
++  }
++
++  // It takes the copper atoms first, and it moves an atom by at most one box
++  // length to find the nearest image, which is enough inside of the box.
++  std::vector<double> pos(3 * N), force(3 * N);
++  std::vector<size_t> slot(N);
++  size_t next[2]{0, static_cast<size_t>(natms[0])};
++  for (size_t i = 0; i < N; ++i) {
++    slot[i] = 3 * next[in.atmnrs[i] == 1]++;
++    for (size_t k = 0; k < 3; ++k) {
++      double val{in.pos[3 * i + k]};
++      if (box_eam[k] > 0) {
++        val -= box_eam[k] * std::floor(val / box_eam[k]);
++      }
++      pos[slot[i] + k] = val;
++    }
++  }
++
++  // It ends the program when two atoms are at the same place.
++  for (size_t i = 0; i < 3 * N; i += 3) {
++    for (size_t j = 0; j < i; j += 3) {
++      double dist2{0};
++      for (size_t k = 0; k < 3; ++k) {
++        double del{pos[i + k] - pos[j + k]};
++        if (std::abs(del) > 0.5 * box_eam[k]) {
++          del *= 1.0 - box_eam[k] / std::abs(del);
++        }
++        dist2 += del * del;
++      }
++      if (!(dist2 > 0)) {
++        throw std::invalid_argument("Two atoms are at the same place");
++      }
++    }
++  }
++
++  c_force_eam(natms, ndim, box_eam, pos.data(), force.data(), &out->energy);
++  for (size_t i = 0; i < N; ++i) {
++    for (size_t k = 0; k < 3; ++k) {
++      out->F[3 * i + k] = force[slot[i] + k];
++    }
++  }
+ }
+ } // namespace rgpot
+--- a/CppCore/rgpot/LennardJones/LJPot.cc
++++ b/CppCore/rgpot/LennardJones/LJPot.cc
+@@ -14,7 +14,11 @@
+ void LJPot::forceImpl(const ForceInput &in, ForceOut *out) const {
+   long N = in.nAtoms;
+   const double *R = in.pos;
+-  const double *box = in.box;
++  // Longer than any distance when the direction has no periodic images
++  const auto length = [&in](int i) {
++    return in.box[i] > 0 ? in.box[i] : std::numeric_limits<double>::max();
++  };
++  const double box[]{length(0), 0, 0, 0, length(4), 0, 0, 0, length(8)};
+   double *F = out->F;
+   double *U = &out->energy;
+   // This is adapted, untouched from EON's BSD 3 clause implementation
+--- a/CppCore/rgpot/Potential.hpp
++++ b/CppCore/rgpot/Potential.hpp
+@@ -2,6 +2,8 @@
+ // MIT License
+ // Copyright 2023--present Rohit Goswami <HaoZeke>
+ // clang-format off
++#include <cmath>
++#include <string>
+ #include <utility>
+ #include <vector>
+ #include<stdexcept>
+@@ -49,6 +51,28 @@
+   operator()(const AtomMatrix &positions, const std::vector<int> &atmtypes,
+              const std::array<std::array<double, 3>, 3> &box) override {
+     size_t nAtoms = positions.rows();
++    if (atmtypes.size() != nAtoms) {
++      throw std::invalid_argument(
++          "There are " + std::to_string(nAtoms) + " positions, but " +
++          std::to_string(atmtypes.size()) + " atomic numbers");
++    }
++    for (size_t i = 0; i < positions.size(); ++i) {
++      if (!std::isfinite(positions.data()[i])) {
++        throw std::invalid_argument("A position is not a finite number");
++      }
++    }
++    // The potentials read only the lengths on the diagonal. A length of zero
++    // is a direction without periodic images.
++    for (size_t i = 0; i < 3; ++i) {
++      for (size_t j = 0; j < 3; ++j) {
++        const double val = box[i][j];
++        if (i == j ? !(std::isfinite(val) && val >= 0.0)
++                   : !(std::abs(val) < 1e-8)) {
++          throw std::invalid_argument(
++              "The box needs right angles, with its lengths on the diagonal");
++        }
++      }
++    }
+     AtomMatrix forces = AtomMatrix::Zero(nAtoms, 3);
+     double energy = 0.0;
+     double variance = 0.0;

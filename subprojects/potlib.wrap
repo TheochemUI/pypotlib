@@ -2,7 +2,7 @@
 directory=potlib
 url=https://github.com/TheochemUI/potlib.git
 revision=a588411477cd65e1acd2d1ea540689492a3a0568
-diff_files=potlib/0001-count-instances-without-linking-them.patch, potlib/0002-initialise-the-lennard-jones-shift.patch, potlib/0003-open-the-cache-with-rocksdb-11.patch
+diff_files=potlib/0001-count-instances-without-linking-them.patch, potlib/0002-initialise-the-lennard-jones-shift.patch, potlib/0003-open-the-cache-with-rocksdb-11.patch, potlib/0004-check-the-input-of-the-potentials.patch
 
 [provide]
 potlib=git

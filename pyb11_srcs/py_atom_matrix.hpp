@@ -20,7 +20,8 @@ public:
         if (!buf)
             return false;
 
-        if (buf.ndim() != 2)
+        // The potentials read three coordinates per atom
+        if (buf.ndim() != 2 || buf.shape(1) != 3)
             return false;
 
         size_t rows = buf.shape(0);
